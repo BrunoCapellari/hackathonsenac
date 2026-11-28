@@ -45,6 +45,7 @@ interface ProductDTO {
   price: number;
   imageUrl?: string;
   notes?: string;
+  description?: string;
   accentColor?: string;
 }
 
@@ -150,6 +151,7 @@ async function fetchBusinesses(category?: string): Promise<BusinessDTO[]> {
         price?: number;
         imageUrl?: string;
         notes?: string;
+        description?: string;
       }> : [];
 
       return {
@@ -170,6 +172,7 @@ async function fetchBusinesses(category?: string): Promise<BusinessDTO[]> {
           price: Number(product.price ?? 0),
           imageUrl: product.imageUrl,
           notes: product.notes,
+          description: product.description,
           accentColor: ['#EAB338', '#98A886', '#C99E76'][index % 3],
         })),
       } satisfies BusinessDTO;
@@ -350,11 +353,13 @@ export default function App() {
     name: '',
     price: '',
     notes: '',
+    description: '',
     imageUrl: '',
   });
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [isSavingStore, setIsSavingStore] = useState(false);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
   const [managementMessage, setManagementMessage] = useState<string | null>(null);
   const [managementError, setManagementError] = useState<string | null>(null);
   const [appError, setAppError] = useState<string | null>(null);
@@ -397,7 +402,7 @@ export default function App() {
       openingHours: '',
       imageUrl: '',
     });
-    setProductDraft({ name: '', price: '', notes: '', imageUrl: '' });
+    setProductDraft({ name: '', price: '', notes: '', description: '', imageUrl: '' });
     setEditingProductId(null);
     setManagementMessage(null);
     setManagementError(null);
@@ -416,7 +421,7 @@ export default function App() {
       openingHours: business.openingHours ?? '',
       imageUrl: business.imageUrl ?? '',
     });
-    setProductDraft({ name: '', price: '', notes: '', imageUrl: '' });
+    setProductDraft({ name: '', price: '', notes: '', description: '', imageUrl: '' });
     setEditingProductId(null);
     setManagementMessage(null);
     setManagementError(null);
@@ -492,6 +497,7 @@ export default function App() {
         name: productDraft.name.trim(),
         price,
         notes: productDraft.notes.trim(),
+        description: productDraft.description.trim(),
         imageUrl: productDraft.imageUrl || null,
         businessId: selectedBusinessId,
       };
@@ -504,7 +510,7 @@ export default function App() {
         }
       );
       await loadBusinesses('all');
-      setProductDraft({ name: '', price: '', notes: '', imageUrl: '' });
+      setProductDraft({ name: '', price: '', notes: '', description: '', imageUrl: '' });
       setEditingProductId(null);
       setManagementMessage('Produto salvo.');
     } catch (error) {
@@ -514,12 +520,54 @@ export default function App() {
     }
   };
 
+  const generateProductDescription = async () => {
+    const name = productDraft.name.trim();
+    if (!name) {
+      setManagementError('Informe o nome do produto para gerar a descrição.');
+      return;
+    }
+
+    let price: number | null = null;
+    if (productDraft.price.trim()) {
+      price = Number(productDraft.price.replace(',', '.'));
+      if (!Number.isFinite(price) || price < 0) {
+        setManagementError('Informe um preço válido ou deixe o campo vazio.');
+        return;
+      }
+    }
+
+    setIsGeneratingDescription(true);
+    setManagementError(null);
+    setManagementMessage(null);
+    try {
+      const result = await apiRequest<{ description: string }>('/ai/generate-description', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          price,
+          notes: productDraft.notes.trim() || null,
+          imageBase64: productDraft.imageUrl.startsWith('data:')
+            ? productDraft.imageUrl.slice(productDraft.imageUrl.indexOf(',') + 1)
+            : null,
+        }),
+      });
+      setProductDraft((draft) => ({ ...draft, description: result.description }));
+      setManagementMessage('Descrição gerada. Revise ou edite antes de salvar.');
+    } catch (error) {
+      setManagementError(error instanceof Error ? error.message : 'Falha ao gerar descrição.');
+    } finally {
+      setIsGeneratingDescription(false);
+    }
+  };
+
   const startEditingProduct = (product: ProductDTO) => {
     setEditingProductId(product.id);
     setProductDraft({
       name: product.name,
       price: String(product.price),
       notes: product.notes ?? '',
+      description: product.description ?? '',
       imageUrl: product.imageUrl ?? '',
     });
     setManagementError(null);
@@ -740,14 +788,40 @@ export default function App() {
                     />
                   </View>
                   <View style={styles.formGroup}>
-                    <Text style={styles.formLabel}>Detalhes</Text>
+                    <Text style={styles.formLabel}>Ingredientes ou detalhes</Text>
                     <TextInput
                       style={[styles.formInput, styles.multilineInput]}
                       value={productDraft.notes}
                       onChangeText={(notes) => setProductDraft((draft) => ({ ...draft, notes }))}
-                      placeholder="Descrição ou observações"
+                      placeholder="Ingredientes, materiais ou outras informações"
                       multiline
                     />
+                  </View>
+                  <View style={styles.formGroup}>
+                    <Text style={styles.formLabel}>Descrição do produto</Text>
+                    <TextInput
+                      style={[styles.formInput, styles.multilineInput]}
+                      value={productDraft.description}
+                      onChangeText={(description) =>
+                        setProductDraft((draft) => ({ ...draft, description }))
+                      }
+                      placeholder="Escreva ou gere uma descrição para o produto"
+                      multiline
+                    />
+                    <TouchableOpacity
+                      style={styles.secondaryButton}
+                      onPress={() => void generateProductDescription()}
+                      disabled={isGeneratingDescription || isSavingProduct}
+                    >
+                      {isGeneratingDescription ? (
+                        <ActivityIndicator size="small" color={Colors.forestDark} />
+                      ) : (
+                        <Ionicons name="sparkles-outline" size={16} color={Colors.forestDark} />
+                      )}
+                      <Text style={styles.secondaryButtonText}>
+                        {isGeneratingDescription ? 'Gerando descrição...' : 'Gerar descrição com IA'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                   <ImageField
                     label="Imagem do produto"
@@ -761,7 +835,13 @@ export default function App() {
                         style={styles.secondaryButton}
                         onPress={() => {
                           setEditingProductId(null);
-                          setProductDraft({ name: '', price: '', notes: '', imageUrl: '' });
+                          setProductDraft({
+                            name: '',
+                            price: '',
+                            notes: '',
+                            description: '',
+                            imageUrl: '',
+                          });
                         }}
                       >
                         <Text style={styles.secondaryButtonText}>Cancelar edição</Text>
@@ -1065,8 +1145,7 @@ export default function App() {
                         <Text style={styles.reviewNum}>({biz.reviewCount})</Text>
                       </View>
                       <Text style={styles.bizMeta}>
-                        {biz.category} ·{' '}
-                        <Text style={styles.walkTime}>{biz.walkTimeMinutes} min a pé</Text>
+                        {biz.category}
                       </Text>
                     </TouchableOpacity>
 
@@ -1211,7 +1290,14 @@ export default function App() {
                       )}
                       <View style={styles.detailProductInfo}>
                         <Text style={styles.detailProductName}>{product.name}</Text>
-                        {product.notes ? <Text style={styles.detailText}>{product.notes}</Text> : null}
+                        {product.description || product.notes ? (
+                          <Text style={styles.detailText}>
+                            {product.description || product.notes}
+                          </Text>
+                        ) : null}
+                        {product.description && product.notes ? (
+                          <Text style={styles.detailText}>Ingredientes: {product.notes}</Text>
+                        ) : null}
                         <Text style={styles.detailProductPrice}>
                           R$ {product.price.toFixed(2).replace('.', ',')}
                         </Text>

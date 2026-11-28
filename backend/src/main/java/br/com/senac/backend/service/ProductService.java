@@ -42,6 +42,9 @@ public class ProductService {
     existing.setName(updatedProduct.getName());
     existing.setPrice(updatedProduct.getPrice());
     existing.setNotes(updatedProduct.getNotes());
+    if (updatedProduct.getDescription() != null) {
+        existing.setDescription(updatedProduct.getDescription());
+    }
     existing.setImageUrl(updatedProduct.getImageUrl());
     existing.setBusinessId(updatedProduct.getBusinessId());
     return repository.save(existing);

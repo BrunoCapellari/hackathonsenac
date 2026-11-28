@@ -10,6 +10,8 @@ public record ProductRequestDTO(
 
     String notes,
 
+    String description,
+
     String imageUrl,
 
     Long businessId

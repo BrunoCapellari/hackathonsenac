@@ -58,7 +58,8 @@ public class AIController {
         String description = aiService.generateDescription(
             request.name(),
             request.price(),
-            request.notes()
+            request.notes(),
+            request.imageBase64()
         );
 
         return ResponseEntity.ok()
