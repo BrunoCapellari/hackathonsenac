@@ -358,6 +358,9 @@ export default function App() {
   const [managementMessage, setManagementMessage] = useState<string | null>(null);
   const [managementError, setManagementError] = useState<string | null>(null);
   const [appError, setAppError] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null);
+  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
+  const [authMessage, setAuthMessage] = useState<string | null>(null);
 
   useEffect(() => {
     loadBusinesses();
@@ -563,7 +566,11 @@ export default function App() {
             </View>
             <View>
               <Text style={styles.discoverLabel}>
-                {activeTab === 'manage' ? 'PAINEL DO COMÉRCIO' : 'DESCOBRIR PERTO DE'}
+                {activeTab === 'manage'
+                  ? 'PAINEL DO COMÉRCIO'
+                  : activeTab === 'profile'
+                    ? 'SUA CONTA'
+                    : 'DESCOBRIR PERTO DE'}
               </Text>
               <View style={styles.locationRow}>
                 <Text style={styles.locationTitle}>{SENAC_CANOAS_LOCATION.name}</Text>
@@ -780,6 +787,122 @@ export default function App() {
               {managementError ? <Text style={styles.errorMessage}>{managementError}</Text> : null}
               {managementMessage ? <Text style={styles.successMessage}>{managementMessage}</Text> : null}
             </View>
+          ) : activeTab === 'profile' ? (
+            <View style={styles.profileScreen}>
+              {authMode === null ? (
+                <>
+                  <View style={styles.profileHero}>
+                    <Ionicons name="person-circle-outline" size={54} color={Colors.forestDark} />
+                    <Text style={styles.profileTitle}>Sua conta</Text>
+                    <Text style={styles.profileDescription}>
+                      Entre ou crie uma conta para continuar.
+                    </Text>
+                  </View>
+                  <View style={styles.formCard}>
+                    <View style={styles.authButtons}>
+                      <TouchableOpacity
+                        style={styles.primaryButton}
+                        onPress={() => {
+                          setAuthMode('login');
+                          setAuthMessage(null);
+                        }}
+                      >
+                        <Text style={styles.primaryButtonText}>Entrar</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.secondaryButton}
+                        onPress={() => {
+                          setAuthMode('register');
+                          setAuthMessage(null);
+                        }}
+                      >
+                        <Text style={styles.secondaryButtonText}>Criar conta</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={styles.authNotice}>
+                      Login e cadastro são apenas uma demonstração visual e ainda não estão conectados ao backend.
+                    </Text>
+                  </View>
+                </>
+              ) : (
+                <View style={styles.formCard}>
+                  <TouchableOpacity
+                    style={styles.authBackButton}
+                    onPress={() => {
+                      setAuthMode(null);
+                      setAuthMessage(null);
+                    }}
+                  >
+                    <Ionicons name="arrow-back" size={18} color={Colors.forestDark} />
+                    <Text style={styles.secondaryButtonText}>Voltar</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.formTitle}>
+                    {authMode === 'login' ? 'Entrar na conta' : 'Criar conta'}
+                  </Text>
+                  {authMode === 'register' ? (
+                    <View style={styles.formGroup}>
+                      <Text style={styles.formLabel}>Nome</Text>
+                      <TextInput
+                        style={styles.formInput}
+                        value={authForm.name}
+                        onChangeText={(name) => setAuthForm((form) => ({ ...form, name }))}
+                        placeholder="Seu nome"
+                        autoCapitalize="words"
+                      />
+                    </View>
+                  ) : null}
+                  <View style={styles.formGroup}>
+                    <Text style={styles.formLabel}>E-mail</Text>
+                    <TextInput
+                      style={styles.formInput}
+                      value={authForm.email}
+                      onChangeText={(email) => setAuthForm((form) => ({ ...form, email }))}
+                      placeholder="voce@exemplo.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                  </View>
+                  <View style={styles.formGroup}>
+                    <Text style={styles.formLabel}>Senha</Text>
+                    <TextInput
+                      style={styles.formInput}
+                      value={authForm.password}
+                      onChangeText={(password) => setAuthForm((form) => ({ ...form, password }))}
+                      placeholder="Digite sua senha"
+                      secureTextEntry
+                      autoCapitalize="none"
+                    />
+                  </View>
+                  <Text style={styles.authNotice}>
+                    Esta tela é somente visual. Nenhum dado será enviado ou salvo.
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.primaryButton, styles.authSubmitButton]}
+                    onPress={() =>
+                      setAuthMessage('A autenticação ainda não está conectada ao backend.')
+                    }
+                  >
+                    <Text style={styles.primaryButtonText}>
+                      {authMode === 'login' ? 'Entrar' : 'Criar conta'}
+                    </Text>
+                  </TouchableOpacity>
+                  {authMessage ? <Text style={styles.authNotice}>{authMessage}</Text> : null}
+                  <TouchableOpacity
+                    style={styles.authSwitchButton}
+                    onPress={() => {
+                      setAuthMode(authMode === 'login' ? 'register' : 'login');
+                      setAuthMessage(null);
+                    }}
+                  >
+                    <Text style={styles.authSwitchText}>
+                      {authMode === 'login'
+                        ? 'Ainda não tem uma conta? Criar conta'
+                        : 'Já tem uma conta? Entrar'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
           ) : (
             <>
           {appError ? <Text style={styles.errorMessage}>{appError}</Text> : null}
@@ -894,7 +1017,13 @@ export default function App() {
             const isSaved = savedIds.includes(biz.id);
             return (
               <View key={biz.id} style={styles.bizCard}>
-                <View style={styles.mediaBox}>
+                <TouchableOpacity
+                  style={styles.mediaBox}
+                  activeOpacity={0.9}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver detalhes de ${biz.name}`}
+                  onPress={() => setViewingBusinessId(biz.id)}
+                >
                   {biz.imageUrl ? (
                     <Image source={{ uri: biz.imageUrl }} style={styles.bannerImg} />
                   ) : (
@@ -916,11 +1045,17 @@ export default function App() {
                       {biz.isOpen ? 'Aberto agora' : 'Fechado'}
                     </Text>
                   </View>
-                </View>
+                </TouchableOpacity>
 
                 <View style={styles.bizBody}>
                   <View style={styles.bizTopRow}>
-                    <View style={styles.bizTitleCol}>
+                    <TouchableOpacity
+                      style={styles.bizTitleCol}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ver detalhes de ${biz.name}`}
+                      onPress={() => setViewingBusinessId(biz.id)}
+                    >
                       <View style={styles.ratingRow}>
                         <Text style={styles.bizName} numberOfLines={1}>
                           {biz.name}
@@ -933,7 +1068,7 @@ export default function App() {
                         {biz.category} ·{' '}
                         <Text style={styles.walkTime}>{biz.walkTimeMinutes} min a pé</Text>
                       </Text>
-                    </View>
+                    </TouchableOpacity>
 
                     <TouchableOpacity
                       style={styles.bookmarkBtn}
@@ -1280,6 +1415,30 @@ const styles = StyleSheet.create({
   bizMeta: { fontSize: 13, color: Colors.textSecondary, marginTop: 4 },
   walkTime: { fontWeight: '700', color: Colors.forestDark },
   manageScreen: { paddingHorizontal: 16, paddingBottom: 24 },
+  profileScreen: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 },
+  profileHero: { alignItems: 'center', paddingVertical: 24, gap: 8 },
+  profileTitle: { fontSize: 24, fontWeight: '700', color: Colors.textPrimary },
+  profileDescription: { fontSize: 14, color: Colors.textSecondary, textAlign: 'center' },
+  authButtons: { gap: 10 },
+  authNotice: {
+    marginTop: 14,
+    padding: 11,
+    borderRadius: 10,
+    backgroundColor: Colors.surfaceMuted,
+    color: Colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  authBackButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginBottom: 16,
+  },
+  authSubmitButton: { marginTop: 14 },
+  authSwitchButton: { alignItems: 'center', paddingTop: 16 },
+  authSwitchText: { color: Colors.forestDark, fontSize: 13, fontWeight: '700', textAlign: 'center' },
   manageHeader: {
     flexDirection: 'row',
     alignItems: 'center',

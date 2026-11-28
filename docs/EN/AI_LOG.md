@@ -110,9 +110,9 @@ Copy the template below whenever you need a new entry.
 - **What the AI generated:** Instructed removing the deprecated `backgroundColor` prop from `<StatusBar>` in `App.tsx`[cite: 4] and navigating into the `frontend/senac-nearby` subdirectory (`cd frontend/senac-nearby`) before running `npx expo start --web`[cite: 5, 6].
 - **What the team corrected or rejected, and why:** Fixed the webview not running due to a missing `package.json` in the root `hackathonsenac`.
 
-### [date] — [task or section]
+### 28/11/2026— Front-End addition: Login, sign in and shop viewing.
 
-- **Main prompt:**
-- **What the AI generated:**
-- **What the team kept:**
-- **What the team corrected or rejected, and why:**
+- **Main prompt:** "Add a page where selecting an existing shop shows its details, and add front-end-only options to create an account or log in."
+- **What the AI generated:** Updated the shop cards so selecting a shop opens its full-screen details view, and added login and account-creation forms to the Profile tab.
+- **What the team kept:** The shop details flow and the requested front-end login and registration screens.
+- **What the team corrected or rejected, and why:** No backend authentication or credential handling was added, as requested. The interface explains that login and registration are not connected to the backend.
