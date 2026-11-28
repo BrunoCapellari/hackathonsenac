@@ -41,6 +41,8 @@ public class ProductController {
 
         product.setNotes(dto.notes());
 
+        product.setDescription(dto.description());
+
         product.setImageUrl(dto.imageUrl());
 
         product.setBusinessId(dto.businessId());
@@ -68,6 +70,7 @@ public ProductResponseDTO update(
     product.setName(dto.name());
     product.setPrice(dto.price());
     product.setNotes(dto.notes());
+    product.setDescription(dto.description());
     product.setImageUrl(dto.imageUrl());
     product.setBusinessId(dto.businessId());
 

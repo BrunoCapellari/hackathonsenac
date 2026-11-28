@@ -7,5 +7,6 @@ public record GenerateDescriptionRequest(
     @NotBlank(message = "O nome do produto e obrigatorio")
     String name,
     Double price,
-    String notes
+    String notes,
+    String imageBase64
 ) {}

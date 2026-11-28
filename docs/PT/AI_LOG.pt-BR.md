@@ -79,6 +79,12 @@ Copiem o modelo abaixo sempre que precisarem de uma entrada nova.
 - **O que a IA gerou:** Orientou remover a propriedade obsoleta `backgroundColor` de `<StatusBar>` em `App.tsx` e navegar para o subdiretório `frontend/senac-nearby` (`cd frontend/senac-nearby`) antes de executar `npx expo start --web`.
 - **O que o time corrigiu ou rejeitou, e por quê:** Corrigiu o problema de a *webview* não rodar devido à ausência de um `package.json` na pasta raiz `hackathonsenac`.
 
+### 28/11/2026 — Detalhes de lojas e login/cadastro no frontend
+
+- **Prompt principal:** "Adicionar uma página de detalhes ao selecionar uma loja existente e opções somente de frontend para criar uma conta ou entrar."
+- **O que a IA gerou:** Atualizou os cartões das lojas para abrir a visualização de detalhes em tela cheia ao selecionar uma loja e adicionou formulários de login e criação de conta na aba Perfil.
+- **O que o time aproveitou:** O fluxo de visualização dos detalhes da loja e as telas de login e cadastro solicitadas para o frontend.
+- **O que o time corrigiu ou rejeitou, e por quê:** Não foi adicionada autenticação no backend nem tratamento ou envio de credenciais, conforme solicitado. A interface informa que o login e o cadastro ainda não estão conectados ao backend.
 
 - **Prompt Inicial:** Estou planejando um aplicativo parecido como o ifood para estabelecimentos ao redor de uma instituição de ensino. O backend sera feito em java, como posso começar a desenvolver para esta aplicação mobile? SEM dar o código completo, me ajude a chegar ao resultado final somente
 - **O que a IA gerou:** Sugestões de ferramentas para usar para o MVP
