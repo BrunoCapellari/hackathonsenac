@@ -73,7 +73,7 @@ type TabKey = 'home' | 'manage' | 'saved' | 'profile';
 
 // ---------------- API & FALLBACK DATA ----------------
 const DEFAULT_BASE_URL =
-  Platform.OS === 'android' ? 'http://10.0.2.2:8080/api' : 'http://localhost:8080/api';
+  Platform.OS === 'android' ? 'http://10.0.2.2:8082/api' : 'http://localhost:8082/api';
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_BASE_URL;
 const CURRENT_USER_ID = Number(process.env.EXPO_PUBLIC_USER_ID || '1');
 
