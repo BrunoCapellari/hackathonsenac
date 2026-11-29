@@ -116,3 +116,145 @@ Copy the template below whenever you need a new entry.
 - **What the AI generated:** Updated the shop cards so selecting a shop opens its full-screen details view, and added login and account-creation forms to the Profile tab.
 - **What the team kept:** The shop details flow and the requested front-end login and registration screens.
 - **What the team corrected or rejected, and why:** No backend authentication or credential handling was added, as requested. The interface explains that login and registration are not connected to the backend.
+
+### 28/11/2026 — AI-generated and image-assisted product descriptions
+
+- **Main prompt:** "Make it so that in the webview, in the items description, the integrated AI will create the item description based off of the product's name, price and (or) ingredients from said product which can be edited whenever. Integrate Ollama with the front end if it isnt integrated already." Follow-up: "Make it so that the ai can make descriptions based off of uploaded images from said product and remove the travel distance show in the screenshot."
+- **What the AI generated:** Added a separate editable product-description field to the product editor and connected its generation button to the existing backend endpoint that uses Ollama. The frontend submits the product name, optional price, optional ingredients/details, and—when a device image has been uploaded—its base64 image data. Product descriptions are saved separately from ingredients/details and displayed in store details. Removed the walking-time label from business cards.
+- **What the team kept:** The manual editing and saving of generated descriptions, optional visual input from an uploaded product image, and removal of the distance text from the cards. The existing image URL field remains available.
+- **What the team corrected or rejected, and why:** The frontend does not send an image URL as visual input; only an uploaded image's data is sent for image analysis. Ollama remains behind the backend API rather than being called directly by the frontend. The walk-time value itself was not removed from the data model; only its display on the cards was removed.
+
+### 28/11/2026 - Initial backend structure and Product API
+
+- **Main prompt:** "como podemos começar a fazer a estrutura do backend"
+- **What the AI generated:** Spring Boot layered architecture using controller, service, repository, model and dto layers.
+- **What the team implemented:**
+  - Backend project structure.
+  - Product model.
+  - ProductRepository.
+  - ProductService.
+  - ProductController.
+  - GET `/api/products` endpoint.
+- **What the team kept:** Layered architecture to support future integrations.
+- **What the team corrected or rejected, and why:** PostgreSQL and AI integrations were postponed until API contracts were stabilized.
+
+---
+
+### 28/11/2026 - Product creation and retrieval
+
+- **Main prompt:** "vamos continuar o passo a passo para preparar o backend"
+- **What the AI generated:**
+  - POST `/api/products`
+  - GET `/api/products/{id}`
+  - save() and findById()
+- **What the team implemented:**
+  - Product creation.
+  - Product retrieval.
+  - Temporary in-memory persistence.
+- **What the team kept:** REST contracts independent from future database implementation.
+- **What the team corrected or rejected, and why:** Real persistence was intentionally deferred to accelerate API development.
+
+---
+
+### 29/11/2026 - DTO layer introduction
+
+- **Main prompt:** "trabalhamos nos dto?"
+- **What the AI generated:**
+  - ProductRequestDTO
+  - ProductResponseDTO
+  - BusinessRequestDTO
+  - BusinessResponseDTO
+- **What the team implemented:** Separation between internal models and API contracts.
+- **What the team kept:** Existing Product architecture.
+- **What the team corrected or rejected, and why:** Direct entity exposure was replaced by DTOs to avoid coupling frontend and persistence layers.
+
+---
+
+### 29/11/2026 - Swagger API documentation
+
+- **Main prompt:** "adicionei os códigos e o swagger"
+- **What the AI generated:** API validation and testing workflow using Swagger/OpenAPI.
+- **What the team implemented:**
+  - Swagger integration.
+  - Endpoint documentation.
+  - Manual testing through Swagger UI.
+- **What the team kept:** Existing REST contracts.
+- **What the team corrected or rejected, and why:** Endpoint validation became centralized through API documentation.
+
+---
+
+### 29/11/2026 - Business module implementation
+
+- **Main prompt:** "vamos seguir fazendo o backend necessario"
+- **What the AI generated:**
+  - Business.java
+  - BusinessRepository.java
+  - BusinessService.java
+  - BusinessController.java
+- **What the team implemented:**
+  - Business registration.
+  - Business retrieval.
+  - Product listing by business.
+- **What the team kept:** Same architectural pattern used by Products.
+- **What the team corrected or rejected, and why:** Application logic remained independent from permanent persistence.
+
+---
+
+### 29/11/2026 - AI contract definition
+
+- **Main prompt:** "a ia usada sera o ollama"
+- **What the AI generated:**
+  - AIRequestDTO
+  - AIResponseDTO
+  - AIController structure
+  - POST `/api/ai/generate-description`
+- **What the team implemented:**
+  - Description generation API contract.
+  - Mock endpoint for parallel development.
+- **What the team kept:** Final endpoint that will later be powered by Ollama.
+- **What the team corrected or rejected, and why:** Real Ollama integration was postponed to allow independent AI development.
+
+---
+
+### 29/11/2026 - Final API contract review
+
+- **Main prompt:** "como posso fazer com que você verifique que o código esta pronto para isso"
+- **What the AI generated:** Complete architecture and integration readiness review.
+- **What the team implemented:**
+  - Endpoint validation.
+  - DTO validation.
+  - Swagger validation.
+  - REST contract standardization.
+- **What the team kept:** Architecture prepared for parallel teamwork.
+- **What the team corrected or rejected, and why:**
+  - PostgreSQL assigned to another team member.
+  - Ollama assigned to another team member.
+  - Backend focused on stable and decoupled API contracts.
+
+---
+
+### 29/11/2026 - Backend ready for team integration
+
+- **Main prompt:** "o postgre, ollama e o front end ficarão com duas outras pessoas"
+- **What the AI generated:** Technical readiness checklist for team integration.
+- **What the team implemented:**
+  - Product endpoints.
+  - Business endpoints.
+  - AI endpoint.
+  - DTO layer.
+  - Swagger documentation.
+- **What the team kept:** Stable API contracts for frontend, PostgreSQL and Ollama integration.
+- **What the team corrected or rejected, and why:** Infrastructure-related changes were separated to avoid development bottlenecks.
+
+- **Current project status:**
+  Backend ready for frontend consumption and prepared for future PostgreSQL and Ollama integration without requiring API contract changes.
+
+  #### 28/11/2026 - Back-End addition: PostgreSQL integration, Product CRUD and Business CRUD.
+
+- *Main prompt:* "Integrar o PostgreSQL ao backend existente, validar persistência dos dados, completar o CRUD de Produtos e Empresas, proteger exclusões que violem integridade relacional e preparar a base para integração com o Ollama."
+
+- *What the AI generated:* Configured the Spring Boot ↔️ PostgreSQL connection, validated the existing database schema, fixed backend startup and compilation issues, implemented Product CRUD operations (Create, Read, Update and Delete), implemented Business CRUD operations (Create, Read, Update and Delete), added protection to prevent deletion of businesses with linked products, diagnosed Maven, Hibernate and foreign-key issues, and prepared the architecture for future Ollama integration.
+
+- *What the team kept:* The existing DTO, Controller, Service and Repository structure, the original SQL schema (usuarios, estabelecimentos, produtos), the Spring Boot + PostgreSQL + Swagger architecture, and the previously implemented create and read endpoints.
+
+- *What the team corrected or rejected, and why:* Fixed PostgreSQL authentication settings after startup failures caused by invalid credentials; fixed broken tests after changes to the Product entity; corrected product creation attempts referencing non-existent businesses; fixed BusinessService implementation issues caused by duplicated constructors and class definitions; rejected direct deletion of businesses containing linked products in order to preserve database referential integrity; identified that the AI service was unavailable because Ollama had not yet been installed in the local environment.
