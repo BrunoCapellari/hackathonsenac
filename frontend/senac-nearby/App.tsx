@@ -38,6 +38,12 @@ const SENAC_CANOAS_LOCATION = {
   name: 'Senac Canoas',
 };
 
+const DEMO_OWNED_RESTAURANT = {
+  name: 'Restaurante Sabor Caseiro',
+  category: 'Restaurante · Comida brasileira',
+  address: 'R. Mathias Velho, 500 - Centro, Canoas - RS',
+};
+
 // ---------------- TYPES ----------------
 interface ProductDTO {
   id: number;
@@ -71,6 +77,9 @@ interface AIQueryResponse {
 }
 
 type TabKey = 'home' | 'manage' | 'saved' | 'profile';
+type DeletionTarget =
+  | { type: 'business'; id: number; name: string }
+  | { type: 'product'; id: number; businessId: number; name: string };
 
 // ---------------- API & FALLBACK DATA ----------------
 const DEFAULT_BASE_URL =
@@ -128,6 +137,67 @@ const FALLBACK_BUSINESSES: BusinessDTO[] = [
     ],
   },
 ];
+
+const STORE_TYPE_SYNONYMS = [
+  ['padaria', 'panificadora', 'panificacao'],
+  ['restaurante', 'lanchonete', 'bistro', 'pizzaria', 'hamburgueria', 'cantina', 'churrascaria'],
+  ['farmacia', 'drogaria'],
+  ['mercado', 'supermercado', 'mercearia', 'fruteira', 'emporio'],
+  ['cafe', 'cafeteria'],
+  ['papelaria', 'livraria', 'grafica', 'copiadora'],
+  ['pet shop', 'petshop', 'veterinaria', 'veterinario'],
+  ['academia', 'fitness', 'ginasio'],
+  ['barbearia', 'salao', 'cabeleireiro', 'beleza'],
+  ['roupa', 'vestuario', 'calcado', 'calcados'],
+  ['acougue', 'frigorifico', 'carnes'],
+  ['loja de conveniencia', 'conveniencia'],
+];
+
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function filterBusinessesBySearch(
+  businesses: BusinessDTO[],
+  keyword: string,
+  location: string
+): BusinessDTO[] {
+  const normalizedKeyword = normalizeSearchText(keyword);
+  const normalizedLocation = normalizeSearchText(location);
+
+  return businesses.filter((business) => {
+    const searchableDetails = normalizeSearchText([
+      business.name,
+      business.category,
+      ...business.products.map((product) => `${product.name} ${product.notes ?? ''}`),
+    ].join(' '));
+    const keywordMatches =
+      !normalizedKeyword ||
+      searchableDetails.includes(normalizedKeyword) ||
+      normalizedKeyword
+        .split(' ')
+        .some((word) => word.length > 2 && searchableDetails.includes(word)) ||
+      STORE_TYPE_SYNONYMS.some(
+        (synonyms) =>
+          synonyms.some((synonym) => normalizedKeyword.includes(synonym)) &&
+          synonyms.some((synonym) => searchableDetails.includes(synonym))
+      );
+    const address = normalizeSearchText(business.address);
+    const locationWords = normalizedLocation.split(' ').filter((word) => word.length > 1);
+    const locationMatches =
+      !normalizedLocation ||
+      address.includes(normalizedLocation) ||
+      locationWords.every((word) => address.includes(word));
+
+    return keywordMatches && locationMatches;
+  });
+}
 
 async function fetchBusinesses(category?: string): Promise<BusinessDTO[]> {
   try {
@@ -200,14 +270,14 @@ async function fetchBusinesses(category?: string): Promise<BusinessDTO[]> {
   }
 }
 
-async function queryAIProducts(prompt: string): Promise<AIQueryResponse> {
+async function queryAIProducts(prompt: string, originLocation: string): Promise<AIQueryResponse> {
   try {
     const res = await fetch(`${API_BASE_URL}/ai/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query: prompt,
-        originLocation: 'Senac Canoas - R. Mathias Velho, 255, Canoas - RS',
+        originLocation,
       }),
     });
     if (!res.ok) throw new Error('AI unavailable');
@@ -232,7 +302,7 @@ async function queryAIProducts(prompt: string): Promise<AIQueryResponse> {
 
     const results = scored.length > 0 ? scored : FALLBACK_BUSINESSES;
     return {
-      summary: `IA encontrou ${results.length} comércios perto do Senac Canoas para "${prompt}".`,
+      summary: `IA encontrou ${results.length} comércios perto de ${originLocation} para "${prompt}".`,
       recommendedBusinesses: results,
     };
   }
@@ -324,11 +394,11 @@ function ImageField({
 
 async function apiRequest<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, init);
+  const body = await response.text();
   if (!response.ok) {
-    const details = await response.text();
-    throw new Error(details || `Falha na API (${response.status}).`);
+    throw new Error(body || `Falha na API (${response.status}).`);
   }
-  return response.json() as Promise<T>;
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 // ---------------- MAIN APP ----------------
@@ -338,6 +408,7 @@ export default function App() {
   const [savedIds, setSavedIds] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [searchText, setSearchText] = useState('');
+  const [searchLocation, setSearchLocation] = useState('');
   const [isSearchingAI, setIsSearchingAI] = useState(false);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [selectedBusinessId, setSelectedBusinessId] = useState<number | null>(null);
@@ -359,6 +430,8 @@ export default function App() {
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [isSavingStore, setIsSavingStore] = useState(false);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [deletionTarget, setDeletionTarget] = useState<DeletionTarget | null>(null);
+  const [isDeletingItem, setIsDeletingItem] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
   const [managementMessage, setManagementMessage] = useState<string | null>(null);
   const [managementError, setManagementError] = useState<string | null>(null);
@@ -366,6 +439,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null);
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
 
   useEffect(() => {
     loadBusinesses();
@@ -379,13 +453,29 @@ export default function App() {
 
   const handleAISearch = async (queryText?: string) => {
     const q = (queryText ?? searchText).trim();
-    if (!q) return;
+    const location = searchLocation.trim();
+    if (!q && !location) return;
     setIsSearchingAI(true);
     setAppError(null);
     try {
-      const response = await queryAIProducts(q);
-      setBusinesses(response.recommendedBusinesses);
-      setAiSummary(response.summary);
+      const originLocation =
+        location || 'Senac Canoas - R. Mathias Velho, 255, Canoas - RS';
+      const response = await queryAIProducts(q || 'comércios', originLocation);
+      const results = filterBusinessesBySearch(
+        response.recommendedBusinesses,
+        q,
+        location
+      );
+      setBusinesses(results);
+      setAiSummary(
+        results.length > 0
+          ? `${results.length} comércio(s) encontrado(s) para "${q || 'comércios'}"${
+              location ? ` em ${location}` : ' perto do Senac Canoas'
+            }.`
+          : `Nenhum comércio encontrado para "${q || 'comércios'}"${
+              location ? ` em ${location}` : ''
+            }. Tente outro termo ou local.`
+      );
     } catch (error) {
       setAppError(error instanceof Error ? error.message : 'Falha ao pesquisar.');
     } finally {
@@ -520,6 +610,67 @@ export default function App() {
     }
   };
 
+  const deleteManagedItem = async () => {
+    if (!deletionTarget) return;
+
+    const businessId =
+      deletionTarget.type === 'business' ? deletionTarget.id : deletionTarget.businessId;
+    const business = businesses.find((item) => item.id === businessId);
+    if (!business || business.userId !== CURRENT_USER_ID) {
+      setManagementError('Você só pode excluir itens vinculados às suas lojas.');
+      setDeletionTarget(null);
+      return;
+    }
+    if (deletionTarget.type === 'business' && business.products.length > 0) {
+      setManagementError('Exclua os produtos desta loja antes de remover o estabelecimento.');
+      setDeletionTarget(null);
+      return;
+    }
+    if (
+      deletionTarget.type === 'product' &&
+      !business.products.some((product) => product.id === deletionTarget.id)
+    ) {
+      setManagementError('Este produto não pertence à loja selecionada.');
+      setDeletionTarget(null);
+      return;
+    }
+
+    setIsDeletingItem(true);
+    setManagementError(null);
+    setManagementMessage(null);
+    try {
+      const path =
+        deletionTarget.type === 'business'
+          ? `/businesses/${deletionTarget.id}`
+          : `/products/${deletionTarget.id}`;
+      await apiRequest<void>(path, { method: 'DELETE' });
+
+      if (deletionTarget.type === 'business') {
+        if (selectedBusinessId === deletionTarget.id) {
+          setSelectedBusinessId(null);
+          setStoreDraft({ name: '', category: '', address: '', openingHours: '', imageUrl: '' });
+          setProductDraft({ name: '', price: '', notes: '', description: '', imageUrl: '' });
+          setEditingProductId(null);
+        }
+        if (viewingBusinessId === deletionTarget.id) setViewingBusinessId(null);
+      } else if (editingProductId === deletionTarget.id) {
+        setEditingProductId(null);
+        setProductDraft({ name: '', price: '', notes: '', description: '', imageUrl: '' });
+      }
+
+      await loadBusinesses('all');
+      setManagementMessage(
+        deletionTarget.type === 'business' ? 'Estabelecimento excluído.' : 'Produto excluído.'
+      );
+      setDeletionTarget(null);
+    } catch (error) {
+      setManagementError(error instanceof Error ? error.message : 'Falha ao excluir item.');
+      setDeletionTarget(null);
+    } finally {
+      setIsDeletingItem(false);
+    }
+  };
+
   const generateProductDescription = async () => {
     const name = productDraft.name.trim();
     if (!name) {
@@ -600,6 +751,13 @@ export default function App() {
     'Lanche rápido até R$ 15',
     'Caderno e canetas',
     'Café antes da aula',
+    'Farmácia',
+    'Restaurante',
+    'Pizzaria',
+    'Pet shop',
+    'Academia',
+    'Barbearia',
+    'Açougue',
   ];
 
   return (
@@ -643,29 +801,47 @@ export default function App() {
 
               <View style={styles.storeList}>
                 {ownedBusinesses.map((business) => (
-                  <TouchableOpacity
+                  <View
                     key={business.id}
                     style={[
                       styles.storeListItem,
                       selectedBusinessId === business.id && styles.storeListItemActive,
                     ]}
-                    onPress={() => startEditingStore(business)}
                   >
-                    {business.imageUrl ? (
-                      <Image source={{ uri: business.imageUrl }} style={styles.storeListImage} />
-                    ) : (
-                      <View style={styles.storeListImagePlaceholder}>
-                        <Ionicons name="storefront-outline" size={20} color={Colors.forestDark} />
+                    <TouchableOpacity
+                      style={styles.storeListMain}
+                      onPress={() => startEditingStore(business)}
+                    >
+                      {business.imageUrl ? (
+                        <Image source={{ uri: business.imageUrl }} style={styles.storeListImage} />
+                      ) : (
+                        <View style={styles.storeListImagePlaceholder}>
+                          <Ionicons name="storefront-outline" size={20} color={Colors.forestDark} />
+                        </View>
+                      )}
+                      <View style={styles.storeListText}>
+                        <Text style={styles.storeListName} numberOfLines={1}>{business.name}</Text>
+                        <Text style={styles.storeListMeta} numberOfLines={1}>
+                          {business.category} · {business.products.length} produto(s)
+                        </Text>
                       </View>
-                    )}
-                    <View style={styles.storeListText}>
-                      <Text style={styles.storeListName} numberOfLines={1}>{business.name}</Text>
-                      <Text style={styles.storeListMeta} numberOfLines={1}>
-                        {business.category} · {business.products.length} produto(s)
-                      </Text>
-                    </View>
-                    <Ionicons name="create-outline" size={18} color={Colors.forestDark} />
-                  </TouchableOpacity>
+                      <Ionicons name="create-outline" size={18} color={Colors.forestDark} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.deleteIconButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Excluir ${business.name}`}
+                      onPress={() =>
+                        setDeletionTarget({
+                          type: 'business',
+                          id: business.id,
+                          name: business.name,
+                        })
+                      }
+                    >
+                      <Ionicons name="trash-outline" size={18} color="#A33B32" />
+                    </TouchableOpacity>
+                  </View>
                 ))}
                 {ownedBusinesses.length === 0 ? (
                   <Text style={styles.emptyProducts}>
@@ -740,26 +916,45 @@ export default function App() {
                 <View style={styles.formCard}>
                   <Text style={styles.formTitle}>Produtos da loja</Text>
                   {managingBusiness?.products.map((product) => (
-                    <TouchableOpacity
+                    <View
                       key={product.id}
                       style={styles.productEditRow}
-                      onPress={() => startEditingProduct(product)}
                     >
-                      {product.imageUrl ? (
-                        <Image source={{ uri: product.imageUrl }} style={styles.productEditImage} />
-                      ) : (
-                        <View style={styles.productEditImagePlaceholder}>
-                          <Ionicons name="image-outline" size={18} color={Colors.textMuted} />
+                      <TouchableOpacity
+                        style={styles.productEditMain}
+                        onPress={() => startEditingProduct(product)}
+                      >
+                        {product.imageUrl ? (
+                          <Image source={{ uri: product.imageUrl }} style={styles.productEditImage} />
+                        ) : (
+                          <View style={styles.productEditImagePlaceholder}>
+                            <Ionicons name="image-outline" size={18} color={Colors.textMuted} />
+                          </View>
+                        )}
+                        <View style={styles.storeListText}>
+                          <Text style={styles.storeListName} numberOfLines={1}>{product.name}</Text>
+                          <Text style={styles.storeListMeta}>
+                            R$ {product.price.toFixed(2).replace('.', ',')}
+                          </Text>
                         </View>
-                      )}
-                      <View style={styles.storeListText}>
-                        <Text style={styles.storeListName} numberOfLines={1}>{product.name}</Text>
-                        <Text style={styles.storeListMeta}>
-                          R$ {product.price.toFixed(2).replace('.', ',')}
-                        </Text>
-                      </View>
-                      <Ionicons name="create-outline" size={18} color={Colors.forestDark} />
-                    </TouchableOpacity>
+                        <Ionicons name="create-outline" size={18} color={Colors.forestDark} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.deleteIconButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Excluir ${product.name}`}
+                        onPress={() =>
+                          setDeletionTarget({
+                            type: 'product',
+                            id: product.id,
+                            businessId: selectedBusinessId!,
+                            name: product.name,
+                          })
+                        }
+                      >
+                        <Ionicons name="trash-outline" size={18} color="#A33B32" />
+                      </TouchableOpacity>
+                    </View>
                   ))}
                   {managingBusiness?.products.length === 0 ? (
                     <Text style={styles.emptyProducts}>Ainda não há produtos nesta loja.</Text>
@@ -869,7 +1064,42 @@ export default function App() {
             </View>
           ) : activeTab === 'profile' ? (
             <View style={styles.profileScreen}>
-              {authMode === null ? (
+              {signedInEmail !== null ? (
+                <>
+                  <View style={styles.profileHero}>
+                    <Ionicons name="person-circle-outline" size={54} color={Colors.forestDark} />
+                    <Text style={styles.profileTitle}>Seu perfil</Text>
+                    <Text style={styles.profileDescription}>
+                      Confira os dados da sua conta e do seu restaurante.
+                    </Text>
+                  </View>
+                  <View style={styles.formCard}>
+                    <Text style={styles.formLabel}>E-mail</Text>
+                    <Text style={styles.profileEmail}>{signedInEmail}</Text>
+                    <View style={styles.profileRestaurant}>
+                      <Ionicons name="restaurant-outline" size={24} color={Colors.forestDark} />
+                      <View style={styles.profileRestaurantDetails}>
+                        <Text style={styles.formLabel}>Restaurante que você possui</Text>
+                        <Text style={styles.profileRestaurantName}>
+                          {DEMO_OWNED_RESTAURANT.name}
+                        </Text>
+                        <Text style={styles.profileDescription}>
+                          {DEMO_OWNED_RESTAURANT.category}
+                        </Text>
+                        <Text style={styles.profileDescription}>
+                          {DEMO_OWNED_RESTAURANT.address}
+                        </Text>
+                      </View>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.secondaryButton, styles.profileLogoutButton]}
+                      onPress={() => setSignedInEmail(null)}
+                    >
+                      <Text style={styles.secondaryButtonText}>Sair</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : authMode === null ? (
                 <>
                   <View style={styles.profileHero}>
                     <Ionicons name="person-circle-outline" size={54} color={Colors.forestDark} />
@@ -958,9 +1188,15 @@ export default function App() {
                   </Text>
                   <TouchableOpacity
                     style={[styles.primaryButton, styles.authSubmitButton]}
-                    onPress={() =>
-                      setAuthMessage('A autenticação ainda não está conectada ao backend.')
-                    }
+                    onPress={() => {
+                      if (authMode === 'login') {
+                        setSignedInEmail(authForm.email.trim());
+                        setAuthMode(null);
+                        setAuthMessage(null);
+                      } else {
+                        setAuthMessage('A autenticação ainda não está conectada ao backend.');
+                      }
+                    }}
                   >
                     <Text style={styles.primaryButtonText}>
                       {authMode === 'login' ? 'Entrar' : 'Criar conta'}
@@ -998,18 +1234,19 @@ export default function App() {
 
               <Text style={styles.aiHeadline}>O que você precisa perto da escola hoje?</Text>
               <Text style={styles.aiSub}>
-                A IA mostra produtos, preços e a caminhada mais rápida da R. Mathias Velho.
+                Busque produtos ou tipos de comércio e informe a região desejada.
               </Text>
 
               <View style={styles.searchBar}>
                 <Ionicons name="search" size={18} color={Colors.textSecondary} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Ex: Lanche rápido, caderno, café..."
+                  placeholder="Produto ou comércio: padaria, farmácia..."
                   placeholderTextColor={Colors.textMuted}
                   value={searchText}
                   onChangeText={setSearchText}
                   onSubmitEditing={() => handleAISearch()}
+                  returnKeyType="search"
                 />
                 <TouchableOpacity
                   style={styles.submitBtn}
@@ -1022,6 +1259,19 @@ export default function App() {
                     <Ionicons name="arrow-forward" size={18} color={Colors.forestDark} />
                   )}
                 </TouchableOpacity>
+              </View>
+              <View style={[styles.searchBar, styles.searchLocationBar]}>
+                <Ionicons name="location-outline" size={18} color={Colors.textSecondary} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Bairro, cidade ou endereço (ex: Centro, Canoas)"
+                  placeholderTextColor={Colors.textMuted}
+                  value={searchLocation}
+                  onChangeText={setSearchLocation}
+                  onSubmitEditing={() => handleAISearch()}
+                  returnKeyType="search"
+                  accessibilityLabel="Localização para a busca"
+                />
               </View>
 
               <ScrollView
@@ -1334,6 +1584,53 @@ export default function App() {
             ) : null}
           </SafeAreaView>
         </Modal>
+
+        <Modal
+          visible={deletionTarget !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            if (!isDeletingItem) setDeletionTarget(null);
+          }}
+        >
+          <View style={styles.deleteModalBackdrop}>
+            <View style={styles.deleteModalCard}>
+              <Text style={styles.deleteModalTitle}>
+                {deletionTarget?.type === 'business'
+                  ? 'Excluir estabelecimento?'
+                  : 'Excluir produto?'}
+              </Text>
+              <Text style={styles.deleteModalText}>
+                Tem certeza de que deseja excluir “{deletionTarget?.name}”?
+              </Text>
+              {deletionTarget?.type === 'business' ? (
+                <Text style={styles.deleteModalHint}>
+                  Para excluir a loja, remova primeiro todos os produtos vinculados.
+                </Text>
+              ) : null}
+              <View style={styles.deleteModalActions}>
+                <TouchableOpacity
+                  style={[styles.secondaryButton, styles.deleteModalAction]}
+                  onPress={() => setDeletionTarget(null)}
+                  disabled={isDeletingItem}
+                >
+                  <Text style={styles.secondaryButtonText}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.deleteConfirmButton, styles.deleteModalAction]}
+                  onPress={() => void deleteManagedItem()}
+                  disabled={isDeletingItem}
+                >
+                  {isDeletingItem ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.deleteConfirmText}>Excluir</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </View>
     </SafeAreaView>
   );
@@ -1413,6 +1710,7 @@ const styles = StyleSheet.create({
     height: 50,
     gap: 8,
   },
+  searchLocationBar: { marginTop: 8 },
   input: { flex: 1, fontSize: 14, color: Colors.textPrimary },
   submitBtn: {
     width: 38,
@@ -1505,6 +1803,19 @@ const styles = StyleSheet.create({
   profileHero: { alignItems: 'center', paddingVertical: 24, gap: 8 },
   profileTitle: { fontSize: 24, fontWeight: '700', color: Colors.textPrimary },
   profileDescription: { fontSize: 14, color: Colors.textSecondary, textAlign: 'center' },
+  profileEmail: { fontSize: 16, fontWeight: '600', color: Colors.textPrimary, marginTop: 6 },
+  profileRestaurant: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    marginTop: 20,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: Colors.surfaceMuted,
+  },
+  profileRestaurantDetails: { flex: 1, gap: 4 },
+  profileRestaurantName: { fontSize: 16, fontWeight: '700', color: Colors.textPrimary },
+  profileLogoutButton: { marginTop: 18 },
   authButtons: { gap: 10 },
   authNotice: {
     marginTop: 14,
@@ -1555,6 +1866,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  storeListMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   storeListItemActive: { borderColor: Colors.forestDark, backgroundColor: Colors.badgeGreenBg },
   storeListImage: { width: 42, height: 42, borderRadius: 10 },
   storeListImagePlaceholder: {
@@ -1627,10 +1939,23 @@ const styles = StyleSheet.create({
   productEditRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 9,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+  },
+  productEditMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 9,
+  },
+  deleteIconButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    backgroundColor: '#FCE9E7',
   },
   productEditImage: { width: 42, height: 42, borderRadius: 10 },
   productEditImagePlaceholder: {
@@ -1652,6 +1977,31 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 13,
   },
+  deleteModalBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  deleteModalCard: {
+    padding: 20,
+    borderRadius: 18,
+    backgroundColor: Colors.surface,
+  },
+  deleteModalTitle: { fontSize: 18, fontWeight: '700', color: Colors.textPrimary },
+  deleteModalText: { marginTop: 10, fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
+  deleteModalHint: { marginTop: 8, fontSize: 12, lineHeight: 18, color: Colors.textSecondary },
+  deleteModalActions: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  deleteModalAction: { flex: 1 },
+  deleteConfirmButton: {
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: '#A33B32',
+  },
+  deleteConfirmText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
   successMessage: {
     color: Colors.badgeGreenText,
     backgroundColor: Colors.badgeGreenBg,
