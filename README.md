@@ -22,19 +22,44 @@ On the first day, add the instructor as a repository collaborator, using the ema
 
 ## Theme / area
 
-Neighborhood showcase (Comércio do bairro) — campus life and community
+Local commerce and community, promoting small businesses and connecting the Senac Canoas community with neighborhood stores.
 
 ## Problem
 
-Lack of information about local commerce
+Small neighborhood businesses often struggle to reach new customers and make their products and services known. At the same time, residents may have difficulty finding nearby stores and accessing reliable information about their products, prices, and services.
 
 ## Solution
 
-App focused in informing about local stores around Senac
+Na Esquina is a mobile application designed to connect local businesses with nearby customers. It allows users to discover neighborhood stores, explore products, view business information, and find establishments in their area.
+
+The platform also provides business management features, allowing store owners to register and manage their establishments and products. Additionally, artificial intelligence helps generate product descriptions, making it easier for businesses to present their products to potential customers.
 
 ## Stack
 
-(languages, frameworks and libraries; the back-end may be Java, Python or Node.js, alone or combined, as long as they are integrated; the front-end is required — web, desktop or mobile)
+### Front-end
+- React Native
+- Expo
+- TypeScript
+
+### Back-end
+- Java 21
+- Spring Boot
+- Maven
+
+### Database
+- PostgreSQL
+
+### Artificial Intelligence
+- Ollama
+- Qwen 2.5 VL 3B
+
+### API Documentation
+- Swagger / OpenAPI
+
+### Development Tools
+- Git and GitHub
+- DBeaver
+- Visual Studio Code
 
 ## Folder structure
 
@@ -57,38 +82,94 @@ Describe how the repository is organized. Adjust the example below to the team's
 
 ### Prerequisites
 
-(language versions, package managers, databases, etc.)
+Before running the application, make sure you have installed:
+
+- Java Development Kit (JDK) 21
+- Node.js and npm
+- PostgreSQL
+- Ollama
+- Git
+
+### Database
+
+1. Open DBeaver and connect to the PostgreSQL server.
+2. Create a new database for the project.
+3. Configure the connection credentials in the backend's `application.properties` file.
+4. Run the SQL script located in `data/schema` to create the database structure.
+
+### Artificial Intelligence Setup
+
+1. Install [Ollama](https://ollama.com/) on the computer.
+
+2. Download the model used by the project:
+
+```bash
+ollama pull qwen2.5vl:3b
+```
+
+3. Start the Ollama service:
+
+```bash
+ollama serve
+```
+
+Ollama must remain running while the product description generation feature is being used.
 
 ### Back-end
 
-```bash
-# commands to install dependencies and start the back-end
-```
-
-For an existing PostgreSQL database, add the establishment image column before starting the updated backend:
+Navigate to the backend directory:
 
 ```bash
-psql -U postgres -d postgres -f data/add_establishment_image_url.sql
+cd backend
 ```
+
+Start the application on Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+On Linux or macOS:
+
+```bash
+./mvnw spring-boot:run
+```
+
+The backend is configured to connect to PostgreSQL using the existing `application.properties` file.
 
 ### Front-end
 
-```bash
-# commands to install dependencies and start the front-end
+Navigate to the frontend directory:
+
+```powershell
+cd frontend/senac-nearby
+```
+Install the dependencies:
+
+```powershell
+npm.cmd install
+```
+Start the Expo development server:
+```powershell
+npx.cmd expo start
 ```
 
-Open the **Manage** tab to create or edit stores and products. Images can be selected from the device or entered as an image URL; selected images are stored in the database as data URLs. Set `EXPO_PUBLIC_USER_ID` to an existing owner ID when it is not `1`; the owner filter is for the demo UI and is not API authorization.
+### User configuration and image management
+
+Access the **Manage** tab to create or edit businesses and products. Images can be selected directly from the device or added using a URL. Selected images are stored in the database as data URLs.
+
+If the owner's ID is different from `1`, configure the `EXPO_PUBLIC_USER_ID` variable with the ID of an existing owner. This filter is used only in the demo interface and does not provide authentication or authorization for the API.
 
 ## CI/CD
 
-(describe the GitHub Actions pipeline: what runs on each PR and on each push to `main` — at a minimum, build, lint and tests)
+CI/CD automation with GitHub Actions is outside the scope of this project and is not included in this delivery.
 
 ## Deploy
 
-(where the application is published, if applicable; or note that automatic deploy has not been set up yet)
+The application has not yet been published to a production environment. Automatic deployment has also not been configured, and the project is currently run locally.
 
 ## Links
 
-- **Repository:**
-- **Deploy (if any):**
-- **Board / GitHub project (if any):**
+- **Repositório:** https://github.com/BrunoCapellari/hackathonsenac
+- **Deploy:** Não disponível.
+- **Quadro / GitHub Project:** https://trello.com/invite/b/6af4e9f1e4ce56020898f063/ATTI64c93e059195b795895006ad792faa80D1553239/meu-quadro-do-trello

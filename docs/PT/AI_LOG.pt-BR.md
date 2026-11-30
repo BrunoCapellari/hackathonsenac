@@ -30,7 +30,7 @@ Copiem o modelo abaixo sempre que precisarem de uma entrada nova.
 
   ### 24/11/2026 — Conceito do Front End com a IA do Figma
 - **Prompt principal:** "Faça o layout de um aplicativo que apresenta negócios locais perto de uma instituição especifica. O aplicativo usa IA como sua ferramenta principal para apresentar todos os negócios locais e seus produtos/serviços.
-- **O que a IA gerou:** O menu principal do nosso aplicativo, com exemplos de categorias (Comidas & Bebidas, Recursos Escolares, Itens do Dia-a-Dia, Presentes & mais.
+- **O que a IA gerou:** O menu principal do nosso aplicativo, com exemplos de categorias Comidas & Bebidas, Recursos Escolares, Itens do Dia-a-Dia, Presentes & mais.
 - **O que o time aproveitou:** O layout, menos o formato (já que deve ser webview, não um app de desktop).
 - **O que o time corrigiu ou rejeitou, e por quê:** Como dito antes, o formato. A IA fez um aplicativo de desktop ao invés de um aplicativo mobile webview, que é o que nos queremos fazer, mesmo que seja apenas um esboço, eu (Felipe) que cometi o erro por não ter especificado o formato.
 
@@ -59,6 +59,11 @@ Copiem o modelo abaixo sempre que precisarem de uma entrada nova.
 - **O que a IA gerou:** um middleware e um exemplo de rota, com uma dependência desatualizada e sem validação de variáveis de ambiente.
 - **O que o time aproveitou:** a estrutura do middleware e o fluxo de verificação do token.
 - **O que o time corrigiu ou rejeitou, e por quê:** atualizamos a biblioteca, movemos o segredo para variável de ambiente e incluímos testes. O exemplo de rota foi reescrito para se adequar ao nosso modelo de usuário.
+
+### 23/11/2026 — Correção de Branch/ repositório
+
+- **Prompt principal:** "GitHub: como faço para pegar o conteúdo de uma branch e inseri-lo em outra?"
+- **O que a IA gerou:** Guia passo a passo e orientações sobre como transferir o conteúdo de uma branch para outra.
 
 ### 25/11/2026 — Arquitetura Inicial do Frontend em React + Expo e Adaptação para o Senac Canoas
 

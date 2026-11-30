@@ -249,7 +249,7 @@ Copy the template below whenever you need a new entry.
 - **Current project status:**
   Backend ready for frontend consumption and prepared for future PostgreSQL and Ollama integration without requiring API contract changes.
 
-  #### 28/11/2026 - Back-End addition: PostgreSQL integration, Product CRUD and Business CRUD.
+  #### 29/11/2026 - Back-End addition: PostgreSQL integration, Product CRUD and Business CRUD.
 
 - *Main prompt:* "Integrar o PostgreSQL ao backend existente, validar persistência dos dados, completar o CRUD de Produtos e Empresas, proteger exclusões que violem integridade relacional e preparar a base para integração com o Ollama."
 

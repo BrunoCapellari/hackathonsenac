@@ -22,19 +22,44 @@ No primeiro dia, adicionem o professor como colaborador do repositório, com o e
 
 ## Tema / área
 
-Comércio do bairro — vida no campus e comunidade
+Comércio local e comunidade, promovendo pequenos negócios e conectando a comunidade do Senac Canoas aos estabelecimentos do bairro.
 
 ## Problema
 
-Falta de informação sobre comércios locais
+Pequenos comércios de bairro frequentemente enfrentam dificuldades para alcançar novos clientes e divulgar seus produtos e serviços. Ao mesmo tempo, os moradores podem ter dificuldade para encontrar estabelecimentos próximos e acessar informações sobre seus produtos, preços e serviços.
 
 ## Solução
 
-Aplicativo focado em informar comércios locais em torno do Senac
+O Na Esquina é um aplicativo mobile desenvolvido para conectar negócios locais a clientes próximos. Ele permite que os usuários descubram lojas do bairro, explorem produtos, visualizem informações comerciais e encontrem estabelecimentos na região.
+
+A plataforma também oferece recursos de gerenciamento, permitindo que os proprietários cadastrem e administrem seus estabelecimentos e produtos. Além disso, a inteligência artificial auxilia na geração de descrições de produtos, facilitando sua apresentação aos potenciais clientes.
 
 ## Stack
 
-(linguagens, frameworks e bibliotecas; o back-end pode ser Java, Python ou Node.js, isolados ou combinados, desde que integrados; o front-end é obrigatório — web, desktop ou mobile)
+### Front-end
+- React Native
+- Expo
+- TypeScript
+
+### Back-end
+- Java 21
+- Spring Boot
+- Maven
+
+### Banco de Dados
+- PostgreSQL
+
+### Inteligência Artificial
+- Ollama
+- Qwen 2.5 VL 3B
+
+### Documentação da API
+- Swagger / OpenAPI
+
+### Ferramentas
+- Git and GitHub
+- DBeaver
+- Visual Studio Code
 
 ## Estrutura de pastas
 
@@ -58,44 +83,99 @@ Descrevam a organização do repositório. Ajustem o exemplo abaixo à escolha d
 
 ### Pré-requisitos
 
-Java JDK 21: execução da aplicação.
+Antes de executar a aplicação, certifique-se de ter instalado:
+- Java Development Kit (JDK) 21.
+- Node.js e npm.
+- PostgreSQL.
+- Ollama.
+- Git.
 
-Apache Maven 3.9+: compilação do projeto.
+### Banco de dados
 
-Ollama: execução local da IA.
+1. Abra o DBeaver e conecte-se ao servidor PostgreSQL.
+2. Crie um novo banco de dados para o projeto.
+3. Configure as credenciais de conexão no arquivo `application.properties` do backend.
+4. Execute o script SQL localizado em `data/schema.sql` para criar a estrutura do banco de dados.
 
-Qwen 2.5 3B: modelo utilizado pelo sistema.
+### Configuração da Inteligência Artificial
+
+1. Instale o [Ollama](https://ollama.com/) no computador.
+
+2. Baixe o modelo utilizado pelo projeto:
+
+```bash
+ollama pull qwen2.5vl:3b
+```
+
+3. Inicie o serviço do Ollama:
+
+```bash
+ollama serve
+```
+
+O Ollama deve permanecer em execução enquanto a funcionalidade de geração de descrições estiver sendo utilizada.
+
 
 ### Back-end
 
-```bash
-# comandos para instalar dependências e subir o back-end
-```
-
-Em um banco PostgreSQL já existente, adicione a coluna de imagem do estabelecimento antes de iniciar o backend atualizado:
+Navegue até o diretório do backend:
 
 ```bash
-psql -U postgres -d postgres -f data/add_establishment_image_url.sql
+cd backend
 ```
+
+Inicie a aplicação no Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+No Linux ou macOS:
+
+```bash
+./mvnw spring-boot:run
+```
+
+O backend já está configurado para se conectar ao PostgreSQL utilizando o arquivo `application.properties` existente.
+
 
 ### Front-end
 
-```bash
-# comandos para instalar dependências e subir o front-end
+Navegue até o diretório do frontend:
+
+```powershell
+cd frontend/senac-nearby
 ```
 
-Abra a aba **Gerenciar** para cadastrar ou editar estabelecimentos e produtos. As imagens podem ser selecionadas no dispositivo ou informadas por URL; imagens selecionadas são armazenadas no banco como data URLs. Configure `EXPO_PUBLIC_USER_ID` com um ID de proprietário existente se não for `1`; esse filtro de proprietário é apenas para a interface de demonstração e não protege a API.
+Instale as dependências:
+
+```powershell
+npm.cmd install
+```
+
+Inicie o servidor de desenvolvimento do Expo:
+
+```powershell
+npx.cmd expo start
+```
+
+### Configuração do usuário e gerenciamento de imagens
+
+Acesse a aba **Gerenciar** para cadastrar ou editar estabelecimentos e produtos. As imagens podem ser selecionadas diretamente do dispositivo ou adicionadas por meio de uma URL. As imagens selecionadas são armazenadas no banco de dados como data URLs.
+
+Caso o ID do proprietário seja diferente de `1`, configure a variável `EXPO_PUBLIC_USER_ID` com o ID de um proprietário existente. Esse filtro é utilizado apenas na interface de demonstração e não representa um mecanismo de autenticação ou autorização da API.
+
 
 ## CI/CD
 
-(descrevam a pipeline de GitHub Actions: o que roda em cada PR e em cada push na `main` — no mínimo build, lint e testes)
+A automação de CI/CD com GitHub Actions está fora do escopo deste projeto e não será incluída nesta entrega.
 
 ## Deploy
 
-(onde a aplicação está publicada, se houver; ou indique que o deploy automático ainda não foi configurado)
+A aplicação ainda não foi publicada em um ambiente de produção. O deploy automático também não foi configurado, e a execução do projeto é realizada localmente.
 
 ## Links
 
-- **Repositório:https://github.com/BrunoCapellari/hackathonsenac**
-- **Deploy (se houver):**
-- **Board / projeto no GitHub (se houver):**
+- **Repositório:** https://github.com/BrunoCapellari/hackathonsenac
+- **Deploy:** Não disponível.
+- **Board / projeto no GitHub (se houver):** https://trello.com/invite/b/6af4e9f1e4ce56020898f063/ATTI64c93e059195b795895006ad792faa80D1553239/meu-quadro-do-trello
